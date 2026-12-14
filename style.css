@@ -1,0 +1,15 @@
+:root { --bg: #fbf6ef; --ink: #4a3b34; --soft: #9a8478; --accent: #c98b7a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.9 "Noto Serif TC", "PingFang TC", "Songti TC", serif; overflow-wrap: anywhere; }
+header, section, footer { max-width: 640px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 96px; padding-bottom: 48px; text-align: center; }
+.kicker { letter-spacing: .4em; color: var(--accent); font-size: 14px; margin-bottom: 2.5em; }
+header p { margin: 0 0 1.2em; }
+section { padding-top: 72px; }
+h2 { font-weight: 400; font-size: 22px; text-align: center; color: var(--accent); margin: 0 0 2em; }
+h2::before { content: "♡"; display: block; font-size: 14px; margin-bottom: .6em; }
+figure { margin: 0 auto 3.5em; }
+figure.portrait { max-width: 440px; }
+figure img { display: block; width: 100%; height: auto; background: #efe5da; border-radius: 4px; box-shadow: 0 6px 24px rgba(74, 59, 52, .12); }
+figcaption { margin-top: .9em; text-align: center; color: var(--soft); font-size: 15px; }
+footer { padding: 32px 20px 80px; text-align: center; color: var(--soft); font-size: 14px; }
