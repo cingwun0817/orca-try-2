@@ -13,3 +13,9 @@ figure.portrait { max-width: 440px; }
 figure img { display: block; width: 100%; height: auto; background: #efe5da; border-radius: 4px; box-shadow: 0 6px 24px rgba(74, 59, 52, .12); }
 figcaption { margin-top: .9em; text-align: center; color: var(--soft); font-size: 15px; }
 footer { padding: 32px 20px 80px; text-align: center; color: var(--soft); font-size: 14px; }
+#gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+#gate form { width: 100%; max-width: 320px; }
+#gate input { width: 100%; font: inherit; text-align: center; padding: .6em; border: 1px solid var(--soft); border-radius: 4px; background: #fff; color: var(--ink); }
+#gate button { margin-top: 1em; font: inherit; padding: .5em 2em; border: 0; border-radius: 4px; background: var(--accent); color: #fff; }
+.hint { color: var(--accent); font-size: 15px; min-height: 1.9em; }
+body.locked header, body.locked main, body.locked footer { display: none; }
