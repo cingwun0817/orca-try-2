@@ -1,6 +1,6 @@
 import { photos } from './photos.js';
-import { checkPassword } from './logic.js';
-import { preface, chapters, captions, defaultCaption } from './content.js';
+import { checkPassword, getMarriedDays, getAnniversary, resolveDate } from './logic.js';
+import { preface, chapters, captions, defaultCaption, dayCounterText, anniversaryText } from './content.js';
 
 const src = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
 const el = (tag, text, cls) => {
@@ -17,7 +17,39 @@ const store = {
   set: () => { try { localStorage.setItem(KEY, '1'); } catch {} },
 };
 
+function spawnPetals() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const wrap = el('div', '', 'petals');
+  wrap.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 20; i += 1) {
+    const petal = el('span', '', 'petal');
+    const left = (i * 5 + (i % 3) * 2) % 100;
+    const delay = -((i * 1.3) % 8).toFixed(2);
+    const duration = (7 + (i % 5) * 1.4).toFixed(2);
+    const size = 10 + (i % 4) * 3;
+    const drift = ((i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 10));
+    petal.style.setProperty('--left', `${left}%`);
+    petal.style.setProperty('--delay', `${delay}s`);
+    petal.style.setProperty('--duration', `${duration}s`);
+    petal.style.setProperty('--size', `${size}px`);
+    petal.style.setProperty('--drift', `${drift}px`);
+    wrap.append(petal);
+  }
+  document.body.append(wrap);
+}
+
 function render() {
+  const now = resolveDate(window.location.search);
+  const daysEl = document.getElementById('days');
+  const { isAnniversary, years } = getAnniversary(now);
+  if (isAnniversary) {
+    daysEl.textContent = anniversaryText.replace('{n}', String(years));
+    daysEl.classList.add('is-anniversary');
+    spawnPetals();
+  } else {
+    daysEl.textContent = dayCounterText.replace('{n}', String(getMarriedDays(now)));
+  }
+
   document.getElementById('preface').append(...preface.map((t) => el('p', t)));
 
   let first = true;
