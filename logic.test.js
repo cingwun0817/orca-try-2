@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPassword, getMarriedDays, getAnniversary, resolveDate } from './logic.js';
+import {
+  checkPassword,
+  getMarriedDays,
+  getAnniversary,
+  resolveDate,
+  stepIndex,
+  formatCounter,
+  getAlbumPhotos,
+} from './logic.js';
+import { chapters } from './content.js';
 
 test('入口密碼：三種格式都通過', () => {
   for (const s of ['20170502', '2017/05/02', '2017-05-02', ' 2017-05-02 ']) assert.equal(checkPassword(s), true, s);
@@ -39,4 +48,23 @@ test('測試日期注入：支援 ?date=YYYY-MM-DD 與 ISO 格式，無效時回
   assert.equal(resolveDate('?date=invalid', fallback), fallback);
   const injected = resolveDate('?date=2026-05-02', fallback);
   assert.deepEqual(getAnniversary(injected), { isAnniversary: true, years: 9 });
+});
+
+test('燈箱索引輪替：第一張往上一張回到最後一張，最後一張往下一張回到第一張', () => {
+  assert.equal(stepIndex(0, -1, 38), 37);
+  assert.equal(stepIndex(37, 1, 38), 0);
+  assert.equal(stepIndex(2, 1, 38), 3);
+  assert.equal(stepIndex(2, -1, 38), 1);
+  assert.equal(stepIndex(0, 1, 0), -1);
+});
+
+test('燈箱計數：顯示「目前 / 總數」且總數不含隱藏照片', () => {
+  const album = getAlbumPhotos(chapters);
+  assert.equal(album.length, 38);
+  assert.equal(formatCounter(0, album.length), '1 / 38');
+  assert.equal(formatCounter(2, album.length), '3 / 38');
+  assert.equal(formatCounter(37, album.length), '38 / 38');
+  assert.equal(formatCounter(-1, album.length), '');
+  assert.equal(formatCounter(38, album.length), '');
+  assert.equal(formatCounter(0, 0), '');
 });

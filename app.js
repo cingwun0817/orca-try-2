@@ -1,6 +1,22 @@
 import { photos } from './photos.js';
-import { checkPassword, getMarriedDays, getAnniversary, resolveDate } from './logic.js';
-import { preface, chapters, captions, defaultCaption, dayCounterText, anniversaryText } from './content.js';
+import {
+  checkPassword,
+  getMarriedDays,
+  getAnniversary,
+  resolveDate,
+  stepIndex,
+  formatCounter,
+  getAlbumPhotos,
+} from './logic.js';
+import {
+  preface,
+  chapters,
+  captions,
+  defaultCaption,
+  dayCounterText,
+  anniversaryText,
+  lightboxText,
+} from './content.js';
 
 const src = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
 const el = (tag, text, cls) => {
@@ -38,6 +54,166 @@ function spawnPetals() {
   document.body.append(wrap);
 }
 
+function createLightbox() {
+  const lightboxEl = document.getElementById('lightbox');
+  lightboxEl.setAttribute('aria-label', lightboxText.dialogLabel);
+
+  const counterEl = el('p', '', 'lightbox-counter');
+  counterEl.setAttribute('aria-live', 'polite');
+
+  const closeBtn = el('button', '×', 'lightbox-close');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', lightboxText.closeLabel);
+
+  const barEl = el('div', '', 'lightbox-bar');
+  barEl.append(counterEl, closeBtn);
+
+  const prevBtn = el('button', '‹', 'lightbox-nav lightbox-prev');
+  prevBtn.type = 'button';
+  prevBtn.setAttribute('aria-label', lightboxText.prevLabel);
+
+  const nextBtn = el('button', '›', 'lightbox-nav lightbox-next');
+  nextBtn.type = 'button';
+  nextBtn.setAttribute('aria-label', lightboxText.nextLabel);
+
+  const lightboxImg = el('img', '', 'lightbox-img');
+  lightboxImg.referrerPolicy = 'no-referrer';
+  lightboxImg.decoding = 'async';
+
+  const stageEl = el('div', '', 'lightbox-stage');
+  stageEl.append(prevBtn, lightboxImg, nextBtn);
+
+  const captionEl = el('p', '', 'lightbox-caption');
+  lightboxEl.append(barEl, stageEl, captionEl);
+
+  const albumPhotos = getAlbumPhotos(chapters);
+  const focusables = [closeBtn, prevBtn, nextBtn];
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let currentIndex = 0;
+  let lastTrigger = null;
+
+  function showPhoto(index) {
+    if (index < 0 || index >= albumPhotos.length) return;
+    currentIndex = index;
+    const name = albumPhotos[index];
+    const p = photos[name];
+    const caption = captions[name] || defaultCaption;
+    lightboxImg.srcset = [1200, 1600, 2400].map((w) => `${src(p.id, w)} ${w}w`).join(', ');
+    lightboxImg.sizes = '100vw';
+    lightboxImg.src = src(p.id, 1600);
+    lightboxImg.width = p.w;
+    lightboxImg.height = p.h;
+    lightboxImg.alt = caption;
+    counterEl.textContent = formatCounter(index, albumPhotos.length, lightboxText.counterTemplate);
+    captionEl.textContent = caption;
+  }
+
+  function resetDrag() {
+    lightboxImg.style.transform = '';
+  }
+
+  function openLightbox(index, trigger) {
+    lastTrigger = trigger || document.activeElement;
+    showPhoto(index);
+    lightboxEl.hidden = false;
+    document.body.classList.add('lightbox-open');
+    closeBtn.focus();
+  }
+
+  function closeLightbox() {
+    if (lightboxEl.hidden) return;
+    lightboxEl.hidden = true;
+    document.body.classList.remove('lightbox-open');
+    resetDrag();
+    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+    lastTrigger = null;
+  }
+
+  function step(delta) {
+    showPhoto(stepIndex(currentIndex, delta, albumPhotos.length));
+  }
+
+  closeBtn.addEventListener('click', closeLightbox);
+  prevBtn.addEventListener('click', () => step(-1));
+  nextBtn.addEventListener('click', () => step(1));
+
+  lightboxEl.addEventListener('click', (e) => {
+    if (e.target === lightboxEl || e.target === stageEl) closeLightbox();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (lightboxEl.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeLightbox();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === 'Tab') {
+      const idx = focusables.indexOf(document.activeElement);
+      if (idx === -1) {
+        e.preventDefault();
+        closeBtn.focus();
+        return;
+      }
+      e.preventDefault();
+      const nextIdx = stepIndex(idx, e.shiftKey ? -1 : 1, focusables.length);
+      focusables[nextIdx].focus();
+    }
+  });
+
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let tracking = false;
+
+  stageEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) {
+      tracking = false;
+      resetDrag();
+      return;
+    }
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+
+  stageEl.addEventListener('touchmove', (e) => {
+    if (!tracking || e.touches.length !== 1 || reducedMotion.matches) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      lightboxImg.style.transform = `translate3d(${dx * 0.35}px, 0, 0)`;
+    } else if (dy > 0) {
+      lightboxImg.style.transform = `translate3d(0, ${dy * 0.45}px, 0)`;
+    }
+  }, { passive: true });
+
+  stageEl.addEventListener('touchend', (e) => {
+    if (!tracking) return;
+    tracking = false;
+    resetDrag();
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      step(dx < 0 ? 1 : -1);
+    } else if (dy > 72 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      closeLightbox();
+    }
+  }, { passive: true });
+
+  stageEl.addEventListener('touchcancel', () => {
+    tracking = false;
+    resetDrag();
+  }, { passive: true });
+
+  return openLightbox;
+}
+
 function render() {
   const now = resolveDate(window.location.search);
   const daysEl = document.getElementById('days');
@@ -52,6 +228,8 @@ function render() {
 
   document.getElementById('preface').append(...preface.map((t) => el('p', t)));
 
+  const openLightbox = createLightbox();
+  let photoIndex = 0;
   let first = true;
   document.getElementById('album').append(...chapters.map((ch) => {
     const sec = el('section');
@@ -60,6 +238,10 @@ function render() {
       const p = photos[name];
       const portrait = p.h > p.w;
       const fig = el('figure', '', portrait ? 'portrait' : '');
+      const trigger = el('button', '', 'photo-trigger');
+      trigger.type = 'button';
+      const idx = photoIndex;
+      photoIndex += 1;
       const img = el('img');
       img.srcset = [480, 960, 1600].map((w) => `${src(p.id, w)} ${w}w`).join(', ');
       img.sizes = `(min-width: 700px) ${portrait ? 440 : 640}px, 100vw`;
@@ -70,7 +252,9 @@ function render() {
       img.alt = captions[name] || defaultCaption;
       if (!first) img.loading = 'lazy'; // 首屏（第一張）以外都延遲載入
       first = false;
-      fig.append(img, el('figcaption', captions[name] || defaultCaption));
+      trigger.append(img);
+      trigger.addEventListener('click', () => openLightbox(idx, trigger));
+      fig.append(trigger, el('figcaption', captions[name] || defaultCaption));
       sec.append(fig);
     }
     return sec;
