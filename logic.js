@@ -99,3 +99,53 @@ export function recordHeartTap(timestamps, now, windowMs = 3000, requiredTaps = 
     unlocked: recent.length >= requiredTaps,
   };
 }
+
+// PWA Service Worker 快取版本與邏輯
+export const CACHE_VERSION = 'v1';
+export const SHELL_CACHE_PREFIX = 'album-shell-';
+export const PHOTO_CACHE_PREFIX = 'album-photos-';
+
+export const SHELL_ASSETS = [
+  './',
+  './index.html',
+  './style.css',
+  './app.js',
+  './logic.js',
+  './content.js',
+  './photos.js',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+];
+
+export function getCacheNames(version = CACHE_VERSION) {
+  return {
+    shell: `${SHELL_CACHE_PREFIX}${version}`,
+    photos: `${PHOTO_CACHE_PREFIX}${version}`,
+  };
+}
+
+export function getObsoleteCacheNames(existingNames, currentNames = getCacheNames()) {
+  const active = new Set([currentNames.shell, currentNames.photos]);
+  return existingNames.filter((name) => (
+    (name.startsWith(SHELL_CACHE_PREFIX) || name.startsWith(PHOTO_CACHE_PREFIX))
+    && !active.has(name)
+  ));
+}
+
+export function isDrivePhotoUrl(urlString) {
+  try {
+    const url = new URL(urlString);
+    return url.protocol === 'https:'
+      && url.hostname === 'lh3.googleusercontent.com'
+      && url.pathname.startsWith('/d/');
+  } catch {
+    return false;
+  }
+}
+
+export function isCacheableResponse(response) {
+  if (!response) return false;
+  if (response.type === 'opaque') return true;
+  return Boolean(response.ok && (response.type === 'basic' || response.type === 'cors'));
+}

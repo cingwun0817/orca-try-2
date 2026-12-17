@@ -82,3 +82,16 @@ export const lightboxText = {
   nextLabel: '下一張照片',
   counterTemplate: '{current} / {total}',
 };
+
+// PWA 設定：單一文字與圖示路徑來源，manifest.webmanifest 須與此保持一致（node --test 會檢查）。
+export const pwaConfig = {
+  name: '快門下的我們',
+  shortName: '我們',
+  description: '把快門底下的我們，一頁一頁收好。送給妳。',
+  themeColor: '#fbf6ef',
+  backgroundColor: '#fbf6ef',
+  icons: [
+    { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+  ],
+};
