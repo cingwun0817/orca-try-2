@@ -11,6 +11,10 @@ import {
   pickCover,
   pickAnotherPhoto,
   recordHeartTap,
+  getCacheNames,
+  getObsoleteCacheNames,
+  isDrivePhotoUrl,
+  isCacheableResponse,
 } from './logic.js';
 import { chapters, coverCandidates } from './content.js';
 
@@ -140,4 +144,32 @@ test('♡ 彩蛋連點：超過 3 秒會把過期點擊清掉並重新計算', (
   state = recordHeartTap(state.timestamps, 10000);
   assert.equal(state.unlocked, false);
   assert.deepEqual(state.timestamps, [10000]);
+});
+
+test('SW 快取版本：更新版本後會找出舊的外殼與照片快取，不刪當前與其他來源快取', () => {
+  const v1 = getCacheNames('v1');
+  const v2 = getCacheNames('v2');
+  assert.notEqual(v1.shell, v2.shell);
+  assert.notEqual(v1.photos, v2.photos);
+
+  const existing = [v1.shell, v1.photos, v2.shell, v2.photos, 'other-site-cache'];
+  assert.deepEqual(getObsoleteCacheNames(existing, v2), [v1.shell, v1.photos]);
+  assert.deepEqual(getObsoleteCacheNames([v2.shell, v2.photos], v2), []);
+});
+
+test('SW 照片網址判斷：只快取 Google Drive 縮圖服務的 HTTPS 網址', () => {
+  assert.equal(isDrivePhotoUrl('https://lh3.googleusercontent.com/d/1IBAQMRETHBcjv5WW-jbCSulEEUh7ZZlb=w960-rw'), true);
+  assert.equal(isDrivePhotoUrl('https://lh3.googleusercontent.com/d/abc=w1600-rw'), true);
+  assert.equal(isDrivePhotoUrl('http://lh3.googleusercontent.com/d/abc=w960-rw'), false);
+  assert.equal(isDrivePhotoUrl('https://example.com/d/abc=w960-rw'), false);
+  assert.equal(isDrivePhotoUrl('not-a-url'), false);
+});
+
+test('SW 回應快取判斷：跨網域 opaque response 也要快取，失敗回應不快取', () => {
+  assert.equal(isCacheableResponse({ type: 'opaque', ok: false, status: 0 }), true);
+  assert.equal(isCacheableResponse({ type: 'basic', ok: true, status: 200 }), true);
+  assert.equal(isCacheableResponse({ type: 'cors', ok: true, status: 200 }), true);
+  assert.equal(isCacheableResponse({ type: 'basic', ok: false, status: 404 }), false);
+  assert.equal(isCacheableResponse({ type: 'error', ok: false, status: 0 }), false);
+  assert.equal(isCacheableResponse(null), false);
 });
