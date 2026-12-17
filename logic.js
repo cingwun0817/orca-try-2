@@ -88,3 +88,14 @@ export function pickAnotherPhoto(allPhotos, currentPhoto, hiddenPhoto = '', rand
   const pool = visible.filter((name) => name !== currentPhoto);
   return pickRandomItem(pool.length > 0 ? pool : visible, random);
 }
+
+// ♡ 彩蛋連點解鎖：只保留 windowMs 內的點擊，累計達 requiredTaps 下即解鎖
+export function recordHeartTap(timestamps, now, windowMs = 3000, requiredTaps = 5) {
+  const cutoff = now - windowMs;
+  const recent = timestamps.filter((t) => t >= cutoff && t <= now);
+  recent.push(now);
+  return {
+    timestamps: recent,
+    unlocked: recent.length >= requiredTaps,
+  };
+}

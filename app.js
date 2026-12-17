@@ -9,6 +9,7 @@ import {
   getAlbumPhotos,
   pickCover,
   pickAnotherPhoto,
+  recordHeartTap,
 } from './logic.js';
 import {
   preface,
@@ -20,7 +21,9 @@ import {
   lightboxText,
   coverCandidates,
   hiddenPhoto,
+  hiddenMessage,
   coverText,
+  heartText,
 } from './content.js';
 
 const src = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
@@ -219,6 +222,122 @@ function createLightbox() {
   return openLightbox;
 }
 
+function createEasterEgg() {
+  const easterEl = document.getElementById('easter-egg');
+  easterEl.setAttribute('aria-label', heartText.dialogLabel);
+
+  const cardEl = el('div', '', 'easter-card');
+  const closeBtn = el('button', '×', 'easter-close');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', heartText.closeLabel);
+
+  const headingEl = el('p', heartText.heading, 'easter-heading');
+  cardEl.append(closeBtn, headingEl);
+
+  if (hiddenPhoto && photos[hiddenPhoto]) {
+    const p = photos[hiddenPhoto];
+    const portrait = p.h > p.w;
+    const fig = el('figure', '', portrait ? 'easter-photo portrait' : 'easter-photo');
+    const img = el('img');
+    img.srcset = [480, 960, 1600].map((w) => `${src(p.id, w)} ${w}w`).join(', ');
+    img.sizes = `(min-width: 700px) ${portrait ? 400 : 520}px, 90vw`;
+    img.src = src(p.id, 960);
+    img.referrerPolicy = 'no-referrer';
+    img.decoding = 'async';
+    img.width = p.w;
+    img.height = p.h;
+    img.alt = hiddenMessage;
+    fig.append(img);
+    cardEl.append(fig);
+  }
+
+  cardEl.append(el('p', hiddenMessage, 'easter-message'));
+  easterEl.append(cardEl);
+
+  let lastTrigger = null;
+
+  function openEgg() {
+    lastTrigger = document.activeElement;
+    easterEl.hidden = false;
+    document.body.classList.add('easter-open');
+    closeBtn.focus();
+  }
+
+  function closeEgg() {
+    if (easterEl.hidden) return;
+    easterEl.hidden = true;
+    document.body.classList.remove('easter-open');
+    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+    lastTrigger = null;
+  }
+
+  closeBtn.addEventListener('click', closeEgg);
+  easterEl.addEventListener('click', (e) => {
+    if (e.target === easterEl) closeEgg();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (easterEl.hidden) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeEgg();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      closeBtn.focus();
+    }
+  });
+
+  const footer = document.querySelector('footer');
+  const heartBtn = el('button', heartText.buttonSymbol, 'heart-btn');
+  heartBtn.type = 'button';
+  heartBtn.setAttribute('aria-label', heartText.buttonLabel);
+
+  const feedbackEl = el('p', '', 'heart-feedback');
+  feedbackEl.setAttribute('role', 'status');
+  feedbackEl.setAttribute('aria-live', 'polite');
+
+  footer.append(heartBtn, feedbackEl);
+
+  const heartsLayer = el('div', '', 'hearts-layer');
+  heartsLayer.setAttribute('aria-hidden', 'true');
+  document.body.append(heartsLayer);
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let tapTimestamps = [];
+
+  function spawnHeart() {
+    const rect = heartBtn.getBoundingClientRect();
+    const heart = el('span', heartText.buttonSymbol, 'floating-heart');
+    const dx = ((Math.random() - 0.5) * 64).toFixed(1);
+    const rot = ((Math.random() - 0.5) * 32).toFixed(1);
+    heart.style.left = `${rect.left + rect.width / 2}px`;
+    heart.style.top = `${rect.top + rect.height / 2}px`;
+    heart.style.setProperty('--dx', `${dx}px`);
+    heart.style.setProperty('--rot', `${rot}deg`);
+    heartsLayer.append(heart);
+    const cleanup = () => heart.remove();
+    heart.addEventListener('animationend', cleanup, { once: true });
+    setTimeout(cleanup, 1500);
+  }
+
+  heartBtn.addEventListener('click', () => {
+    if (reducedMotion.matches) {
+      feedbackEl.textContent = heartText.reducedMotionFeedback;
+    } else {
+      spawnHeart();
+    }
+
+    const result = recordHeartTap(tapTimestamps, Date.now());
+    tapTimestamps = result.timestamps;
+    if (result.unlocked) {
+      tapTimestamps = [];
+      if (reducedMotion.matches) {
+        feedbackEl.textContent = heartText.unlockedFeedback;
+      }
+      openEgg();
+    }
+  });
+}
+
 function render() {
   const now = resolveDate(window.location.search);
   const daysEl = document.getElementById('days');
@@ -235,6 +354,7 @@ function render() {
 
   const albumPhotos = getAlbumPhotos(chapters);
   const openLightbox = createLightbox();
+  createEasterEgg();
 
   const coverEl = document.getElementById('cover');
   let currentCover = pickCover(coverCandidates, hiddenPhoto) || pickAnotherPhoto(albumPhotos, '', hiddenPhoto);
