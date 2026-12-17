@@ -52,8 +52,13 @@ export const hiddenMessage = '（隱藏留言占位）被妳發現了，這是�
 // 分享圖：傳到 LINE 時的預覽圖。換掉時，index.html 的 og:image 也要換成同一張（node --test 會檢查）。
 export const shareImage = 'DSC07530';
 
-// 封面候選：首頁隨機封面只從這幾張抽。（#7 才會用到）
+// 封面候選：首頁隨機封面只從這幾張抽。
 export const coverCandidates = ['DSC07530', 'DSC07562', 'DSC07745', 'DSC07837', 'DSC07871'];
+
+// 封面區塊文案。
+export const coverText = {
+  anotherLabel: '再看一張',
+};
 
 // 隱藏照片：♡ 彩蛋才會出現的那一張，留空 '' 代表還沒指定。（#8 才會用到）
 export const hiddenPhoto = '';

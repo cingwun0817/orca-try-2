@@ -7,6 +7,8 @@ import {
   stepIndex,
   formatCounter,
   getAlbumPhotos,
+  pickCover,
+  pickAnotherPhoto,
 } from './logic.js';
 import {
   preface,
@@ -16,6 +18,9 @@ import {
   dayCounterText,
   anniversaryText,
   lightboxText,
+  coverCandidates,
+  hiddenPhoto,
+  coverText,
 } from './content.js';
 
 const src = (id, w) => `https://lh3.googleusercontent.com/d/${id}=w${w}-rw`;
@@ -228,9 +233,48 @@ function render() {
 
   document.getElementById('preface').append(...preface.map((t) => el('p', t)));
 
+  const albumPhotos = getAlbumPhotos(chapters);
   const openLightbox = createLightbox();
+
+  const coverEl = document.getElementById('cover');
+  let currentCover = pickCover(coverCandidates, hiddenPhoto) || pickAnotherPhoto(albumPhotos, '', hiddenPhoto);
+  if (currentCover) {
+    const coverFig = el('figure');
+    const coverTrigger = el('button', '', 'photo-trigger');
+    coverTrigger.type = 'button';
+    const coverImg = el('img');
+    coverImg.referrerPolicy = 'no-referrer'; // 不帶 Referer，避免 Google 縮圖服務依來源擋圖
+    const anotherBtn = el('button', coverText.anotherLabel, 'cover-another');
+    anotherBtn.type = 'button';
+
+    const updateCover = (name) => {
+      currentCover = name;
+      const p = photos[name];
+      const portrait = p.h > p.w;
+      coverFig.classList.toggle('portrait', portrait);
+      coverImg.srcset = [480, 960, 1600].map((w) => `${src(p.id, w)} ${w}w`).join(', ');
+      coverImg.sizes = `(min-width: 700px) ${portrait ? 440 : 640}px, 100vw`;
+      coverImg.src = src(p.id, 960);
+      coverImg.width = p.w;
+      coverImg.height = p.h;
+      coverImg.alt = captions[name] || defaultCaption;
+    };
+
+    updateCover(currentCover);
+    coverTrigger.append(coverImg);
+    coverTrigger.addEventListener('click', () => {
+      const idx = albumPhotos.indexOf(currentCover);
+      if (idx !== -1) openLightbox(idx, coverTrigger);
+    });
+    anotherBtn.addEventListener('click', () => {
+      const next = pickAnotherPhoto(albumPhotos, currentCover, hiddenPhoto);
+      if (next) updateCover(next);
+    });
+    coverFig.append(coverTrigger);
+    coverEl.append(coverFig, anotherBtn);
+  }
+
   let photoIndex = 0;
-  let first = true;
   document.getElementById('album').append(...chapters.map((ch) => {
     const sec = el('section');
     sec.append(el('h2', ch.title));
@@ -250,8 +294,7 @@ function render() {
       img.width = p.w;
       img.height = p.h;
       img.alt = captions[name] || defaultCaption;
-      if (!first) img.loading = 'lazy'; // 首屏（第一張）以外都延遲載入
-      first = false;
+      img.loading = 'lazy'; // 首屏封面以外都延遲載入
       trigger.append(img);
       trigger.addEventListener('click', () => openLightbox(idx, trigger));
       fig.append(trigger, el('figcaption', captions[name] || defaultCaption));
