@@ -46,7 +46,7 @@ export const dayCounterText = '我們結婚第 {n} 天';
 // 週年文案：每年 5/2 顯示，{n} 會換成第幾週年。
 export const anniversaryText = '（週年文案占位）結婚 {n} 週年，謝謝妳還在我身邊。';
 
-// 隱藏留言：♡ 連點五下才看得到。（#8 才會用到）
+// 隱藏留言：♡ 連點五下才看得到。
 export const hiddenMessage = '（隱藏留言占位）被妳發現了，這是只寫給妳的話。';
 
 // 分享圖：傳到 LINE 時的預覽圖。換掉時，index.html 的 og:image 也要換成同一張（node --test 會檢查）。
@@ -60,8 +60,19 @@ export const coverText = {
   anotherLabel: '再看一張',
 };
 
-// 隱藏照片：♡ 彩蛋才會出現的那一張，留空 '' 代表還沒指定。（#8 才會用到）
+// 隱藏照片：♡ 彩蛋才會出現的那一張，留空 '' 代表還沒指定。
 export const hiddenPhoto = '';
+
+// ♡ 彩蛋文案與無障礙標籤。
+export const heartText = {
+  buttonSymbol: '♡',
+  buttonLabel: '點一下送出愛心',
+  reducedMotionFeedback: '悄悄送出一顆愛心 ♡',
+  unlockedFeedback: '打開了只給妳的小祕密 ♡',
+  dialogLabel: '隱藏留言',
+  heading: '只給妳的小祕密',
+  closeLabel: '關閉隱藏留言',
+};
 
 // 燈箱文案與無障礙標籤。
 export const lightboxText = {

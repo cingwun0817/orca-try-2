@@ -10,6 +10,7 @@ import {
   getAlbumPhotos,
   pickCover,
   pickAnotherPhoto,
+  recordHeartTap,
 } from './logic.js';
 import { chapters, coverCandidates } from './content.js';
 
@@ -108,4 +109,35 @@ test('隨機抽選：隱藏照片永遠不會被抽到', () => {
     assert.equal(next, 'B');
   }
   assert.equal(pickAnotherPhoto(['HIDDEN'], 'A', 'HIDDEN', () => 0), null);
+});
+
+test('♡ 彩蛋連點：3 秒內連點五下才解鎖，剛好 3000ms 邊界算在內', () => {
+  let state = { timestamps: [], unlocked: false };
+  for (const t of [0, 500, 1000, 2000]) {
+    state = recordHeartTap(state.timestamps, t);
+    assert.equal(state.unlocked, false);
+  }
+  state = recordHeartTap(state.timestamps, 3000);
+  assert.equal(state.unlocked, true);
+  assert.equal(state.timestamps.length, 5);
+});
+
+test('♡ 彩蛋連點：超過 3 秒會把過期點擊清掉並重新計算', () => {
+  let state = { timestamps: [], unlocked: false };
+  for (const t of [0, 500, 1000, 2000]) {
+    state = recordHeartTap(state.timestamps, t);
+  }
+  // 3001ms 時，t=0 已超過 3 秒被移除，只剩 4 下
+  state = recordHeartTap(state.timestamps, 3001);
+  assert.equal(state.unlocked, false);
+  assert.deepEqual(state.timestamps, [500, 1000, 2000, 3001]);
+
+  // 再點一下在 3400ms，[500, 1000, 2000, 3001, 3400] 全在 3 秒內，解鎖
+  state = recordHeartTap(state.timestamps, 3400);
+  assert.equal(state.unlocked, true);
+
+  // 停頓超過 3 秒後重新計算
+  state = recordHeartTap(state.timestamps, 10000);
+  assert.equal(state.unlocked, false);
+  assert.deepEqual(state.timestamps, [10000]);
 });
