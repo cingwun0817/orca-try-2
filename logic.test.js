@@ -8,8 +8,10 @@ import {
   stepIndex,
   formatCounter,
   getAlbumPhotos,
+  pickCover,
+  pickAnotherPhoto,
 } from './logic.js';
-import { chapters } from './content.js';
+import { chapters, coverCandidates } from './content.js';
 
 test('入口密碼：三種格式都通過', () => {
   for (const s of ['20170502', '2017/05/02', '2017-05-02', ' 2017-05-02 ']) assert.equal(checkPassword(s), true, s);
@@ -67,4 +69,43 @@ test('燈箱計數：顯示「目前 / 總數」且總數不含隱藏照片', ()
   assert.equal(formatCounter(-1, album.length), '');
   assert.equal(formatCounter(38, album.length), '');
   assert.equal(formatCounter(0, 0), '');
+});
+
+test('隨機封面：只會從封面候選裡抽，且可注入隨機來源', () => {
+  const candidates = [...coverCandidates];
+  const seen = new Set();
+  for (let i = 0; i < candidates.length; i += 1) {
+    const picked = pickCover(candidates, '', () => i / candidates.length);
+    assert.ok(candidates.includes(picked));
+    seen.add(picked);
+  }
+  assert.equal(seen.size, candidates.length);
+  assert.equal(pickCover(candidates, '', () => 1), candidates[candidates.length - 1]);
+  assert.equal(pickCover([], '', () => 0), null);
+});
+
+test('「再看一張」：從全部照片裡抽，不會連續抽到同一張', () => {
+  const album = getAlbumPhotos(chapters);
+  const current = album[0];
+  for (const r of [0, 0.25, 0.5, 0.75, 0.9999, 1]) {
+    const next = pickAnotherPhoto(album, current, '', () => r);
+    assert.ok(album.includes(next));
+    assert.notEqual(next, current);
+  }
+  assert.equal(pickAnotherPhoto(['ONLY_ONE'], 'ONLY_ONE', '', () => 0), 'ONLY_ONE');
+});
+
+test('隨機抽選：隱藏照片永遠不會被抽到', () => {
+  const candidates = ['A', 'HIDDEN', 'B'];
+  for (const r of [0, 0.34, 0.67, 0.99]) {
+    assert.notEqual(pickCover(candidates, 'HIDDEN', () => r), 'HIDDEN');
+  }
+  assert.equal(pickCover(['HIDDEN'], 'HIDDEN', () => 0), null);
+
+  const album = ['A', 'HIDDEN', 'B'];
+  for (const r of [0, 0.49, 0.5, 0.99]) {
+    const next = pickAnotherPhoto(album, 'A', 'HIDDEN', () => r);
+    assert.equal(next, 'B');
+  }
+  assert.equal(pickAnotherPhoto(['HIDDEN'], 'A', 'HIDDEN', () => 0), null);
 });

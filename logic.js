@@ -1,5 +1,4 @@
 // 純邏輯模組：不碰 DOM，是唯一的測試接縫。
-// ponytail: 隨機抽選各自在 #7 補上。
 
 const TAIPEI_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Taipei',
@@ -68,4 +67,24 @@ export function formatCounter(index, total, template = '{current} / {total}') {
 // 依章節順序攤平相簿照片清單（不含隱藏照片）
 export function getAlbumPhotos(chapters) {
   return chapters.flatMap((ch) => ch.photos);
+}
+
+function pickRandomItem(pool, random = Math.random) {
+  if (!pool.length) return null;
+  const r = Number(random());
+  const clamped = Number.isFinite(r) ? Math.min(Math.max(r, 0), 1 - Number.EPSILON) : 0;
+  return pool[Math.floor(clamped * pool.length)];
+}
+
+// 隨機封面：只從封面候選裡抽，且永遠不會抽到隱藏照片
+export function pickCover(candidates, hiddenPhoto = '', random = Math.random) {
+  const pool = candidates.filter((name) => name && name !== hiddenPhoto);
+  return pickRandomItem(pool, random);
+}
+
+// 再看一張：從全部照片裡抽，不會跟目前這張相同，且永遠不會抽到隱藏照片
+export function pickAnotherPhoto(allPhotos, currentPhoto, hiddenPhoto = '', random = Math.random) {
+  const visible = allPhotos.filter((name) => name && name !== hiddenPhoto);
+  const pool = visible.filter((name) => name !== currentPhoto);
+  return pickRandomItem(pool.length > 0 ? pool : visible, random);
 }
