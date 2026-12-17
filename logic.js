@@ -50,3 +50,22 @@ export function resolveDate(search, fallback = new Date()) {
   const parsed = new Date(normalized);
   return Number.isNaN(parsed.getTime()) ? fallback : parsed;
 }
+
+// 燈箱索引輪替：依 delta（如 +1 / -1）在 [0, total - 1] 間循環
+export function stepIndex(index, delta, total) {
+  if (total <= 0) return -1;
+  return (((index + delta) % total) + total) % total;
+}
+
+// 燈箱計數顯示：將 0-based 索引轉成「目前 / 總數」（例如 3 / 38）
+export function formatCounter(index, total, template = '{current} / {total}') {
+  if (total <= 0 || index < 0 || index >= total) return '';
+  return template
+    .replace('{current}', String(index + 1))
+    .replace('{total}', String(total));
+}
+
+// 依章節順序攤平相簿照片清單（不含隱藏照片）
+export function getAlbumPhotos(chapters) {
+  return chapters.flatMap((ch) => ch.photos);
+}

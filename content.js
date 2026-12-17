@@ -57,3 +57,12 @@ export const coverCandidates = ['DSC07530', 'DSC07562', 'DSC07745', 'DSC07837', 
 
 // 隱藏照片：♡ 彩蛋才會出現的那一張，留空 '' 代表還沒指定。（#8 才會用到）
 export const hiddenPhoto = '';
+
+// 燈箱文案與無障礙標籤。
+export const lightboxText = {
+  dialogLabel: '照片燈箱',
+  closeLabel: '關閉燈箱',
+  prevLabel: '上一張照片',
+  nextLabel: '下一張照片',
+  counterTemplate: '{current} / {total}',
+};
