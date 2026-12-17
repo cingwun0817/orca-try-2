@@ -1,5 +1,52 @@
 // 純邏輯模組：不碰 DOM，是唯一的測試接縫。
-// ponytail: 結婚天數、週年、隨機抽選各自在 #5、#7 補上。
+// ponytail: 隨機抽選各自在 #7 補上。
+
+const TAIPEI_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Taipei',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const MS_PER_DAY = 86_400_000;
+const WEDDING_YEAR = 2017;
+const WEDDING_MONTH = 5;
+const WEDDING_DAY = 2;
+const WEDDING_UTC_MS = Date.UTC(WEDDING_YEAR, WEDDING_MONTH - 1, WEDDING_DAY);
+
+function getTaipeiDateParts(date = new Date()) {
+  const parts = TAIPEI_FORMATTER.formatToParts(date);
+  const map = Object.fromEntries(parts.map((p) => [p.type, Number(p.value)]));
+  return { year: map.year, month: map.month, day: map.day };
+}
 
 // 入口密碼：去掉非數字字元後等於結婚日
 export const checkPassword = (input) => String(input).replace(/\D/g, '') === '20170502';
+
+// 結婚第 N 天：以 Asia/Taipei 換日，2017-05-02 為第 1 天
+export function getMarriedDays(now = new Date()) {
+  const { year, month, day } = getTaipeiDateParts(now);
+  const todayUtcMs = Date.UTC(year, month - 1, day);
+  return Math.floor((todayUtcMs - WEDDING_UTC_MS) / MS_PER_DAY) + 1;
+}
+
+// 週年判斷：Asia/Taipei 的 5/2 整天都算，2017-05-02 當天第 0 週年不算週年
+export function getAnniversary(now = new Date()) {
+  const { year, month, day } = getTaipeiDateParts(now);
+  const isMaySecond = month === WEDDING_MONTH && day === WEDDING_DAY;
+  const years = isMaySecond ? Math.max(0, year - WEDDING_YEAR) : 0;
+  return {
+    isAnniversary: isMaySecond && years > 0,
+    years,
+  };
+}
+
+// 從網址參數解析注入的測試日期（例如 ?date=2026-05-02），無效或未提供時回傳 fallback
+export function resolveDate(search, fallback = new Date()) {
+  if (!search) return fallback;
+  const raw = new URLSearchParams(search).get('date');
+  if (!raw) return fallback;
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00+08:00` : raw;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? fallback : parsed;
+}
